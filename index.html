@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vườn đào chúc Tết 2027</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#b3132c;--bg2:#560616;--gold:#ffd36b;--paper:#fff4e0;--ink:#4a0b12;--text:#fff3d9;--wood:#4e2618}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg1:#540a19;--bg2:#170207;--paper:#3d0c16;--ink:#ffeacc;--wood:#80503a}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{display:flex;flex-direction:column;align-items:center;overflow:hidden;font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--text);background:radial-gradient(circle at 50% 35%,var(--bg1),var(--bg2));padding:env(safe-area-inset-top,0px) 10px calc(env(safe-area-inset-bottom,0px) + 12px)}
+h1,h2{font-family:'Dancing Script',cursive}
+h1{color:var(--gold);font-size:2rem;margin-top:16px;text-shadow:0 0 18px #ffb34788}
+h2{font-size:1.6rem;margin-bottom:10px}
+.s{font-size:.8rem;margin:4px 0;text-align:center}
+#tree{flex:1;min-height:0;width:100%;max-width:600px}
+nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+button{font:600 1rem 'Be Vietnam Pro',system-ui,sans-serif;border:0;border-radius:99px;padding:12px 20px;cursor:pointer;background:linear-gradient(#ffe7a6,#f5b52e);color:#6b0a14}
+button:disabled{opacity:.5}
+.ghost{background:none;color:inherit;border:1px solid}
+#ov{position:fixed;inset:0;display:none;overflow:auto;background:#1a0206cc;z-index:5;padding:18px}
+#ov.on{display:flex}
+#box{margin:auto;width:min(100%,400px);text-align:center;background:var(--paper);color:var(--ink);border:4px double #e0a11f;border-radius:22px;padding:22px;animation:pop .4s}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+textarea,input[type=text],input[type=password]{width:100%;margin:5px 0;padding:10px;border-radius:12px;border:1px solid #c98;font:16px 'Be Vietnam Pro',system-ui,sans-serif;background:#fff;color:#4a0b12}
+input:disabled{opacity:.4}
+.msg{font-size:1.08rem;line-height:1.7;margin:12px 0;white-space:pre-line;overflow-wrap:anywhere}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:8}
+.sw{animation:sw 2.8s ease-in-out infinite alternate;cursor:pointer}
+@keyframes sw{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.lan{position:fixed;top:calc(env(safe-area-inset-top,0px) + 32px);width:36px;height:42px;border-radius:50%;border-block:5px solid var(--gold);background:radial-gradient(#ff8a3d,#d90f23 70%);box-shadow:0 0 24px #ff6a3d;transform-origin:50% -32px;animation:sw 2.4s ease-in-out infinite alternate}
+.lan::before{content:"";position:absolute;bottom:100%;left:50%;width:2px;height:40px;background:var(--gold)}
+.lan::after{content:"";position:absolute;top:100%;left:11px;width:12px;height:18px;background:var(--gold);clip-path:polygon(30% 0,70% 0,100% 100%,0 100%)}
+.fly{position:fixed;width:28px;height:40px;z-index:7;border:2px solid var(--gold);border-radius:4px;background:radial-gradient(circle,#ffd36b 25%,#e3172f 28%)}
+.wh{position:relative;width:min(100%,280px);margin:14px auto}
+.wh::before{content:"▼";position:absolute;top:-18px;left:0;right:0;z-index:1;font-size:30px;color:#1f9d55}
+#wl{display:block;width:100%;transition:transform 5s cubic-bezier(.12,.7,.1,1)}
+@media(prefers-reduced-motion:reduce){.sw,.lan{animation:none}}
+</style>
+</head>
+<body>
+<i class="lan" style="left:12px"></i><i class="lan" style="right:12px"></i>
+<h1>Vườn đào chúc Tết</h1>
+<p class="s" id="cnt"></p>
+<svg id="tree" viewBox="0 20 400 440" preserveAspectRatio="xMidYMax meet"></svg>
+<nav>
+  <span id="pg" hidden><button class="ghost" id="pv" aria-label="Trang lì xì trước">‹</button> <button class="ghost" id="nt" aria-label="Trang lì xì sau">›</button></span>
+  <button id="wr">✍️ Viết lời chúc</button>
+  <button class="ghost" id="key" aria-label="Chìa khoá đọc thư">🔑</button>
+  <button class="ghost" id="mu">🔇 Nhạc</button>
+</nav>
+<div id="ov"><div id="box" role="dialog" aria-modal="true"></div></div>
+<canvas id="fx"></canvas>
+<script>
+/* ===== CHỈ CẦN SỬA 2 DÒNG NÀY ===== */
+const DB_URL = "https://caydao-a19d5-default-rtdb.asia-southeast1.firebasedatabase.app";      // dán link Firebase Realtime Database để mọi người cùng thấy lời chúc
+const MUSIC_FILE = "";  // muốn dùng nhạc riêng: bỏ file cạnh index.html, ghi tên vào, vd "nhac.mp3"
+
+const CHUC = [
+ "Chúc mừng năm mới! Chúc cậu năm mới luôn vui vẻ, mạnh khỏe, học hành tiến bộ, tiền vào như nước, may mắn ngập tràn. Mong năm nay chúng ta vẫn có thật nhiều kỷ niệm đẹp nhé!✨✨",
+ "Năm mới chúc  cậu tiền đầy túi, tình đầy tim, học hành không cần ôn vẫn điểm cao, đi chơi không lo hết tiền. Chúc mày 2027 phát tài phát lộc, vạn sự như ý!✨✨",
+ "Năm mới rồi, chúc cậu luôn vui vẻ, gặp nhiều may mắn, mọi chuyện đều thuận lợi. Mong tình bạn của chúng ta vẫn bền lâu, cùng nhau trải qua thêm nhiều chuyện vui và đáng nhớ nhé!✨✨"
+];
+const $ = id => document.getElementById(id);
+const show = h => { $('box').innerHTML = h; $('ov').classList.add('on'); };
+const hide = () => $('ov').classList.remove('on');
+
+/* ---- Cây đào ---- */
+let seed = 11, wood = '', bloom = '', tips = [];
+const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+function br(x, y, a, l, w, d) {
+  a += (R() - .5) * .3;
+  const X = Math.max(30, Math.min(370, x + Math.cos(a) * l)), Y = Math.max(35, y + Math.sin(a) * l);
+  const mx = (x + X) / 2 + (R() - .5) * l * .4, my = (y + Y) / 2 + (R() - .5) * l * .4;
+  wood += `<path d="M${x} ${y}Q${mx} ${my} ${X} ${Y}" stroke-width="${w}"/>`;
+  if (d < 3) for (let i = 0; i < 6; i++) {
+    const t = R(), u = 1 - t;
+    const px = u*u*x + 2*u*t*mx + t*t*X + (R() - .5) * 18, py = u*u*y + 2*u*t*my + t*t*Y + (R() - .5) * 18;
+    if (i == 5) bloom += `<ellipse cx="${px}" cy="${py}" rx="6" ry="2.5" fill="#6fbf5a" transform="rotate(${R()*180} ${px} ${py})"/>`;
+    else bloom += `<use href="#hoa" transform="translate(${px} ${py}) scale(${.55 + R() * .75})" fill="${['#ff6f9c','#ff9dbc','#ffc7d8'][R()*3|0]}"/>`;
+  }
+  tips.push([X, Y]);
+  if (d) { br(X, Y, a - .4 - R() * .3, l * .75, w * .65, d - 1); br(X, Y, a + .4 + R() * .3, l * .75, w * .65, d - 1); }
+}
+br(198, 310, -2.35, 90, 13, 3); br(198, 300, -1.57, 85, 12, 3); br(198, 325, -.8, 90, 13, 3);
+const slots = [];
+for (const [x, y] of tips.sort(() => R() - .5))
+  if (y < 340 && slots.every(([a, b]) => Math.abs(a - x) > 30 || Math.abs(b - y) > 46)) slots.push([x, y]);
+$('tree').innerHTML = `<defs><g id="hoa">${[0,72,144,216,288].map(d => `<circle cy="-4.5" r="4.2" transform="rotate(${d})"/>`).join('')}<circle r="2.4" fill="#ffd23f"/></g></defs>
+<g fill="none" style="stroke:var(--wood)" stroke-linecap="round"><path d="M200 408C180 370 220 345 198 298" stroke-width="22"/>${wood}</g>${bloom}
+<path d="M140 405H260L242 458H158Z" fill="#17627d"/><rect x="132" y="398" width="136" height="13" rx="6" fill="#ffd36b"/>
+<text x="200" y="443" text-anchor="middle" font-size="28" font-family="Dancing Script,cursive" fill="#ffd36b">Lộc</text><g id="env"></g>`;
+
+/* ---- Lưu lời chúc ---- */
+let wishes = [], page = 0;
+const API = DB_URL.replace(/\/$/, '') + '/thu.json';
+async function load() {
+  try {
+    let a;
+    if (DB_URL) { const r = await fetch(API); if (!r.ok) throw 0; a = Object.values(await r.json() || {}); }
+    else a = JSON.parse(localStorage.getItem('thu') || '[]');
+    a.sort((x, y) => x.t - y.t);
+    if (JSON.stringify(a) != JSON.stringify(wishes)) { wishes = a; render(); }
+  } catch { $('cnt').textContent = 'Chưa tải được lời chúc. Kiểm tra mạng hoặc link Firebase.'; }
+}
+async function save(w) {
+  if (DB_URL) { const r = await fetch(API, { method: 'POST', body: JSON.stringify(w) }); if (!r.ok) throw 0; }
+  else try { localStorage.setItem('thu', JSON.stringify([...wishes, w])); } catch {}
+  wishes.push(w);
+}
+function render() {
+  const K = slots.length, P = Math.max(1, Math.ceil(wishes.length / K));
+  page = Math.max(0, Math.min(page, P - 1));
+  $('env').innerHTML = wishes.slice(page * K, page * K + K).map((w, i) => `<g transform="translate(${slots[i]})"><g class="sw" data-i="${page*K+i}" tabindex="0" role="button" aria-label="Mở lì xì" style="animation-delay:-${i*.4}s">
+<path d="M0 0V10" stroke="#ffd36b"/><rect x="-13" y="10" width="26" height="36" rx="3" fill="#e3172f" stroke="#ffd36b" stroke-width="1.5"/><path d="M-13 13L0 23L13 13" fill="none" stroke="#ffd36b"/><circle cy="30" r="8" fill="#ffd36b"/><text y="33" font-size="8" font-weight="700" text-anchor="middle" fill="#9c0c1f">Lộc</text></g></g>`).join('');
+  $('pg').hidden = P < 2;
+  $('key').textContent = priv ? '🔓' : '🔑';
+  $('cnt').textContent = (wishes.length ? `${wishes.length} lì xì trên cây (trang ${page+1}/${P}). ${priv ? 'Đã mở khoá, chạm để đọc.' : 'Thư đã khoá 🔒'}` : 'Cây đang chờ lì xì đầu tiên.') + (DB_URL ? '' : ' Chế độ thử: thư chưa gửi đi, chỉ nằm trên máy này.');
+}
+/* ---- Khoá thư: chỉ ai có chìa khoá mới đọc được ---- */
+const KHOA = {"pub":"BOvisocdgF5Qhd2CAliaDwY7LIknKNOI9Xz7fCgbz5ie5DOC1vSGCOHwt/SdQSIS7wwmgA8pJhPsopSJ6NEapj8=","salt":"FC5UPD/eHIEWcEI0L0IjlQ==","iv":"GJRvy5eTTlecZ287","box":"QyRH2MCG0ttJo/IrAWQQ9RJvHtL6bhxJKFTwErveeNtTZjRXvmtl44eu9wIdzYxWezoi2q5UbrkLtSWHwvvmpGvVxiAvLU0EQIubQmigFOY1+x2aFVwqTt9ttfYbgYv6yttVst1t7yGJFthXEwhyf1f+L9mR6GuPUKIvE5E8wt5ZAd8nkGPqwRslR4SQMFwZR04caCwy9v64xg=="};
+const sb = crypto.subtle, EC = { name: 'ECDH', namedCurve: 'P-256' }, AES = { name: 'AES-GCM', length: 256 };
+const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a)));
+const un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+let priv = null; // chỉ nằm trong bộ nhớ sau khi nhập đúng mật khẩu
+const pubKey = s => sb.importKey('raw', un64(s), EC, false, []);
+const mix = (pub, own, use) => sb.deriveKey({ name: 'ECDH', public: pub }, own, AES, false, [use]);
+async function seal(o) {
+  const tmp = await sb.generateKey(EC, false, ['deriveKey']), iv = crypto.getRandomValues(new Uint8Array(12));
+  const k = await mix(await pubKey(KHOA.pub), tmp.privateKey, 'encrypt');
+  const d = await sb.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify(o)));
+  return { d: b64(d), i: b64(iv), p: b64(await sb.exportKey('raw', tmp.publicKey)), t: Date.now() };
+}
+async function unlock(pw) {
+  const base = await sb.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const k = await sb.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: un64(KHOA.salt), iterations: 600000 }, base, AES, false, ['decrypt']);
+  const raw = await sb.decrypt({ name: 'AES-GCM', iv: un64(KHOA.iv) }, k, un64(KHOA.box));
+  priv = await sb.importKey('pkcs8', raw, EC, false, ['deriveKey']);
+}
+function askKey(then) {
+  show(`<h2>Lì xì đã khoá 🔒</h2><p class="s">Chỉ người giữ chìa khoá mới đọc được thư.</p>
+<input type="password" id="pw" inputmode="numeric" placeholder="Nhập mật khẩu" aria-label="Mật khẩu"><p class="s" id="err" role="alert"></p>
+<button id="ok">🔑 Mở khoá</button> <button class="ghost" onclick="hide()">Đóng</button>`);
+  $('pw').onkeydown = e => { if (e.key == 'Enter') $('ok').click(); };
+  $('ok').onclick = async () => {
+    $('ok').disabled = true; $('err').textContent = 'Đang mở khoá…';
+    try { await unlock($('pw').value.trim()); }
+    catch { $('ok').disabled = false; return $('err').textContent = sb ? 'Sai chìa khoá rồi.' : 'Hãy mở web bằng link https (Netlify).'; }
+    then();
+  };
+}
+async function letter(w) {
+  try {
+    const k = await mix(await pubKey(w.p), priv, 'decrypt');
+    const o = JSON.parse(new TextDecoder().decode(await sb.decrypt({ name: 'AES-GCM', iv: un64(w.i) }, k, un64(w.d))));
+    show(`<h2>Thư trong lì xì</h2><p class="msg" id="nd"></p><p class="msg" id="tu"></p><button onclick="hide()">Đóng</button>`);
+    $('nd').textContent = o.m; $('tu').textContent = 'Từ: ' + (o.n || 'Ẩn danh');
+  } catch { show(`<h2>Không mở được thư này</h2><br><button onclick="hide()">Đóng</button>`); }
+}
+function read(e) {
+  const g = e.target.closest('[data-i]'); if (!g) return;
+  const w = wishes[g.dataset.i];
+  if (priv) letter(w); else askKey(() => { render(); letter(w); });
+}
+$('env').onclick = read;
+$('env').onkeydown = e => { if (e.key == 'Enter') read(e); };
+
+/* ---- Viết thư, treo cây, quay lì xì ---- */
+function form() {
+  show(`<h2>Viết lời chúc</h2><textarea id="m" rows="5" maxlength="300" placeholder="Chúc cậu năm mới…" aria-label="Lời chúc"></textarea>
+<input type="text" id="n" maxlength="30" placeholder="Tên của bạn" aria-label="Tên của bạn"><label><input type="checkbox" id="an"> Gửi ẩn danh</label>
+<p class="s">🔒 Thư được khoá kín, chỉ chủ cây có chìa khoá mới đọc được.</p><p class="s" id="err" role="alert"></p>
+<button id="send">Gói lì xì và treo lên cây</button><p><br><button class="ghost" onclick="hide()">Đóng</button></p>`);
+  $('an').onchange = () => $('n').disabled = $('an').checked;
+  $('send').onclick = async () => {
+    const m = $('m').value.trim(), btn = $('send');
+    if (!m) return $('err').textContent = 'Bạn chưa viết lời chúc.';
+    btn.disabled = true;
+    try { await save(await seal({ m, n: $('an').checked ? '' : $('n').value.trim() })); }
+    catch { btn.disabled = false; return $('err').textContent = crypto.subtle ? 'Chưa gửi được. Kiểm tra mạng rồi bấm lại.' : 'Hãy mở web bằng link https (Netlify) để gửi thư.'; }
+    hang();
+  };
+}
+function hang() {
+  hide(); page = Math.ceil(wishes.length / slots.length) - 1; render();
+  const el = $('env').lastElementChild.firstElementChild, r = el.getBoundingClientRect();
+  const x = r.x + r.width / 2, y = r.y + r.height / 2, c = 'translate(-50%,-50%) ';
+  el.style.opacity = 0;
+  const f = document.body.appendChild(document.createElement('div')); f.className = 'fly';
+  f.animate([
+    { left: '50%', top: '85%', transform: c + 'scale(.3) rotate(-360deg)' },
+    { left: '50%', top: '45%', transform: c + 'scale(4) rotate(0deg)', offset: .45 },
+    { left: '50%', top: '45%', transform: c + 'scale(4) rotate(0deg)', offset: .65 },
+    { left: x + 'px', top: y + 'px', transform: c + 'scale(1) rotate(0deg)' }
+  ], { duration: 2300, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => {
+    f.remove(); el.style.opacity = 1; burst(x, y); setTimeout(ask, 1300);
+  };
+}
+function ask() {
+  show(`<h2>Bạn có muốn quay vòng quay lì xì không?</h2><br><button id="co">Có</button> <button class="ghost" id="ko">Không</button>`);
+  $('co').onclick = spinScreen; $('ko').onclick = wish;
+}
+function wish() {
+  show(`<h2>Lời chúc dành cho bạn</h2><p class="msg" id="nd"></p><button onclick="hide()">Về cây đào</button>`);
+  $('nd').textContent = CHUC[Math.random() * CHUC.length | 0];
+  burst(innerWidth / 2, innerHeight * .2);
+}
+const V = ['1k','2k','10k','20k','50k','100k'];
+const TRUNG = 2; // vị trí trong V mà vòng quay luôn dừng: 2 = 10k
+function spinScreen() {
+  const pt = i => `${100 + 95 * Math.sin(i * Math.PI / 3)} ${100 - 95 * Math.cos(i * Math.PI / 3)}`;
+  const s = V.map((v, i) => `<path d="M100 100L${pt(i)}A95 95 0 0 1 ${pt(i+1)}Z" fill="${i%2 ? '#ffd36b' : '#d7132a'}"/><text transform="rotate(${i*60+30} 100 100)" x="100" y="38" text-anchor="middle" font-size="18" font-weight="700" fill="${i%2 ? '#7a0612' : '#fff3d9'}">${v}</text>`).join('');
+  show(`<h2>Vòng quay lì xì</h2><div class="wh"><svg id="wl" viewBox="0 0 200 200">${s}<circle cx="100" cy="100" r="96" fill="none" stroke="#f5a51e" stroke-width="7"/><circle cx="100" cy="100" r="17" fill="#fff3d9" stroke="#f5a51e" stroke-width="5"/></svg></div><div id="kq" aria-live="polite"><button id="go">Quay ngay</button></div>`);
+  $('go').onclick = () => {
+    $('go').disabled = true;
+    $('wl').style.transform = `rotate(${360 * 7 - (TRUNG * 60 + 30) + Math.random() * 40 - 20}deg)`;
+    setTimeout(() => {
+      $('kq').innerHTML = `<p class="msg">Chúc mừng! Bạn trúng lì xì <b>${V[TRUNG]}</b> 🧧</p><button id="next" aria-label="Tiếp theo">➜</button>`;
+      $('next').onclick = wish;
+      burst(innerWidth / 2, innerHeight * .3);
+    }, 5100);
+  };
+}
+
+/* ---- Nhạc Tết không lời (giai điệu tự sáng tác, tiếng đàn gảy) ---- */
+function makeMusic() {
+  const sr = 22050, st = .27, out = new Float32Array(Math.round(64 * st * sr));
+  const pluck = (i, f, d, v) => {
+    const N = Math.round(sr / f), b = Float32Array.from({ length: N }, () => Math.random() * 2 - 1), s = Math.round(i * st * sr);
+    for (let k = 0; k < d * sr; k++) { const j = k % N, x = b[j]; b[j] = .498 * (x + b[(j+1) % N]); out[(s+k) % out.length] += x * v; }
+  };
+  const F = [262,294,330,392,440,523,587,659,784,880];
+  [..."5.456.5.43453...2.345.4323210...7.678.7656765.4.3.45654343210.3."].forEach((c, i) => { if (c != '.') pluck(i, F[c], 1.3, .34); });
+  [131,110,131,98,131,110,98,131].forEach((f, b) => { pluck(b*8, f, 1.6, .25); pluck(b*8+4, f*1.5, 1.2, .14); });
+  for (let i = 0; i < 64; i += 2) { // trống và phách
+    const s = Math.round(i * st * sr), drum = i % 8 == 0, len = drum ? .25 : .04, v = drum ? .35 : i % 4 == 2 ? .12 : 0;
+    for (let k = 0; k < len * sr; k++) out[(s+k) % out.length] += Math.sin(6.283 * (drum ? 90 : 1100) * k / sr) * Math.exp(-4 * k / (sr * len)) * v;
+  }
+  const d = new DataView(new ArrayBuffer(44 + out.length * 2));
+  const str = (o, t) => [...t].forEach((c, i) => d.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF'); d.setUint32(4, 36 + out.length * 2, true); str(8, 'WAVEfmt ');
+  d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+  d.setUint32(24, sr, true); d.setUint32(28, sr * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true);
+  str(36, 'data'); d.setUint32(40, out.length * 2, true);
+  out.forEach((v, i) => d.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
+  return URL.createObjectURL(new Blob([d], { type: 'audio/wav' }));
+}
+let au;
+function music() {
+  if (!au) { au = new Audio(MUSIC_FILE || makeMusic()); au.loop = true; au.volume = .6; }
+  au.paused ? au.play().catch(() => $('mu').textContent = '🔇 Nhạc') : au.pause();
+  $('mu').textContent = au.paused ? '🔇 Nhạc' : '🔊 Nhạc';
+}
+
+/* ---- Hoa đào rơi và pháo hoa ---- */
+const cv = $('fx'), g = cv.getContext('2d');
+let W, H, sparks = [];
+(onresize = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; })();
+const petals = Array.from({ length: 36 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 3 + Math.random() * 4, v: .4 + Math.random(), a: Math.random() * 6 }));
+function burst(x, y) {
+  for (let k = 0; k < 4; k++) {
+    const cx = k ? x + (Math.random() - .5) * 240 : x, cy = k ? y + (Math.random() - .5) * 180 : y;
+    const col = ['#ffd36b','#ff8fb0','#8ff0c8','#fff'][k];
+    for (let i = 0; i < 48; i++) { const a = i / 48 * 6.283, s = 1 + Math.random() * 3.5; sparks.push({ x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: 50 + Math.random() * 40 + k * 8, col }); }
+  }
+}
+(function loop() {
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = '#ffb3c8cc';
+  for (const p of petals) {
+    p.y += p.v; p.a += .02; p.x += Math.sin(p.a) * .8;
+    if (p.y > H + 10) { p.y = -10; p.x = Math.random() * W; }
+    g.beginPath(); g.ellipse(p.x, p.y, p.r, p.r * .6, p.a, 0, 7); g.fill();
+  }
+  sparks = sparks.filter(s => s.l-- > 0);
+  for (const s of sparks) {
+    s.x += s.vx; s.y += s.vy; s.vy += .04; s.vx *= .98;
+    g.globalAlpha = Math.min(1, s.l / 40); g.fillStyle = s.col; g.fillRect(s.x, s.y, 3, 3);
+  }
+  g.globalAlpha = 1;
+  requestAnimationFrame(loop);
+})();
+
+/* ---- Khởi động ---- */
+$('wr').onclick = form;
+$('mu').onclick = music;
+$('key').onclick = () => { if (priv) { priv = null; render(); } else askKey(() => { render(); hide(); }); };
+$('pv').onclick = () => { page--; render(); };
+$('nt').onclick = () => { page++; render(); };
+render(); load();
+if (DB_URL) setInterval(load, 15000);
+show(`<h2>Xuân Đinh Mùi 2027</h2><p class="msg">Viết một lời chúc, gói thành lì xì và treo lên cây đào nhé!</p><button id="vao">Mở vườn đào 🌸</button>`);
+$('vao').onclick = () => { hide(); music(); burst(innerWidth / 2, innerHeight * .3); };
+</script>
+</body>
+</html>
